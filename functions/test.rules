@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Local emulator only. Never replace production rules with this file.
+    match /UserKeys/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /{category}/{id} {
+      function personal() {
+        return request.auth != null && category in ['Expenses','Incomes','FixedCosts',
+          'ExpenseBudgets','IncomeBudgets','FixedCostBudgets','ExpenseCategory',
+          'IncomeCategory','FixedCostCategory','Memos'];
+      }
+      allow read: if personal() && resource.data.UserId == request.auth.uid;
+      allow create: if personal() && request.resource.data.UserId == request.auth.uid;
+      allow update: if personal() && resource.data.UserId == request.auth.uid &&
+        request.resource.data.UserId == request.auth.uid;
+    }
+    match /AnnualSharing/{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

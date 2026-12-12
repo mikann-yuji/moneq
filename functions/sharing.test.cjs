@@ -1,0 +1,46 @@
+const {test} = require("node:test");
+const assert = require("node:assert/strict");
+const {Firestore} = require("firebase-admin/firestore");
+const {handle} = require("./lib/sharing");
+const {randomUUID} = require("node:crypto");
+test("招待と年次共有", async () => {
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST || "", /^127\.0\.0\.1:\d+$/);
+  const db = new Firestore({projectId:"demo-annual"});
+  const [a,b,c] = [randomUUID(),randomUUID(),randomUUID()];
+  let now = Date.UTC(2026,11,12);
+  const run = (uid,action,args={}) => handle(db,"test",uid,
+    {action,name:"テスト",start:2026,consent:1,...args},()=>now);
+  const first = await run(a,"issue");
+  await assert.rejects(run(a,"apply",first));
+  await run(a,"cancel",first);
+  await assert.rejects(run(b,"lookup",first));
+  const invite = await run(a,"issue");
+  assert.equal((await run(b,"lookup",invite)).token,invite.token);
+  const attempts = await Promise.allSettled([run(b,"apply",invite),run(c,"apply",invite)]);
+  assert.equal(attempts.filter(t=>t.status==="fulfilled").length,1);
+  const [guest,outsider] = attempts[0].status==="fulfilled"?[b,c]:[c,b];
+  await assert.rejects(run(guest,"approve",invite));
+  await run(a,"approve",invite);
+  await run(a,"approve",invite);
+  const {group} = await run(a,"status");
+  const key = {group,year:2026};
+  const row = {earned:300000,fixedTotal:80000,variableTotal:0,incomeBudget:300000,
+    fixedBudget:80000,excluded:0,actual:false,estimated:true};
+  const payload = {...key,version:0,request:randomUUID(),rows:Array(12).fill(row)};
+  await assert.rejects(run(outsider,"read",key));
+  await assert.rejects(run(a,"publish",{...payload,year:2025}));
+  await assert.rejects(run(a,"publish",{...payload,rows:Array(12).fill({...row,memo:"private"})}));
+  await run(a,"publish",payload);
+  await run(a,"publish",payload);
+  await assert.rejects(run(a,"publish",{...payload,request:randomUUID()}));
+  const read = await run(guest,"read",key);
+  assert.equal(read.other.length,12);
+  assert.equal(read.mine.length,0);
+  await run(guest,"unlink",key);
+  await assert.rejects(run(a,"read",key));
+  await assert.rejects(run(guest,"publish",payload));
+  const expired = await run(a,"issue");
+  now += 86400001;
+  await assert.rejects(run(b,"lookup",expired));
+  await db.terminate();
+});

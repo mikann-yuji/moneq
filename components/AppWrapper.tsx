@@ -1,5 +1,6 @@
 'use client';
 
+import { SharingProvider } from '@/features/sharing/provider';
 import { useCom } from "@/features/com/hooks";
 import { auth } from "@/lib/firebase";
 import { initLocalDB } from "@/localDB";
@@ -40,7 +41,7 @@ export function AppWrapper({ children }: { children: ReactNode }) {
   
   return (
     <div>
-      {children}
+      <SharingProvider>{children}</SharingProvider>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { transformers } from '@/localDB/transformer'
 import { useLocalDBStore } from '@/localDB/store'
 import type { Data } from './calculations'
 
-export async function readReport(uid:string, key:CryptoKey, year:number, today: Date) {
+export async function readReport(uid:string, key:CryptoKey, year:number, today: Date, remoteOnly=false) {
   const from = new Date(year-1,11,1)
   const until = new Date(Math.min(+new Date(year+1,0,1),
     +new Date(today.getFullYear(),today.getMonth(),today.getDate()+1)))
@@ -16,6 +16,7 @@ export async function readReport(uid:string, key:CryptoKey, year:number, today: 
     const result = await getDocsFromServer(query(collection(firestore,name),where('UserId','==',uid),...bounds))
     const rows = await Promise.all(result.docs.map(doc=>transformers[name].decrypt(doc,key)))
     if(auth.currentUser?.uid !== uid) throw new Error('利用者が変更されました')
+    if(remoteOnly) return rows
     const map = new Map<string,CollectionMap[K]>()
     rows.forEach(row=>map.set(row.id,row))
     // The session store is cleared on logout. Never import unscoped IndexedDB rows.

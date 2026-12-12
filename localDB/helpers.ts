@@ -55,6 +55,7 @@ const syncToFirestore = async (
   // 未同期がないなら同期ループ停止
   if (!hasUnsynced && syncIntervalId) {
     clearInterval(syncIntervalId);
+    window.dispatchEvent(new Event('personal-saved'));
     syncIntervalId = null;
     console.log("同期ループ終了");
   }

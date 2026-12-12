@@ -2,6 +2,7 @@
 'use client';
 
 import { useAuth } from '@/features/auth/hooks';
+import {sharingEnabled} from '@/features/sharing/enabled'
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
@@ -44,7 +45,7 @@ export default function HamburgerMenu() {
         </svg>
       </button>
       {menuOpen && (
-        <div className="absolute right-0 mt-2 w-40 bg-white border border-gray-200 rounded shadow-lg z-50">
+        <div className="absolute right-0 mt-2 w-52 bg-white border border-gray-200 rounded shadow-lg z-50">
           <Link
             href="/input"
             className="block w-full text-left px-4 py-2 hover:bg-gray-100"
@@ -73,6 +74,13 @@ export default function HamburgerMenu() {
           >
             カテゴリー編集
           </Link>
+          {sharingEnabled && <Link
+            href="/invite"
+            className="block w-full text-left px-4 py-2 hover:bg-gray-100"
+            onClick={() => setMenuOpen(false)}
+          >
+            パートナー連携
+          </Link>}
           <button
             onClick={handleLogout}
             className="block w-full text-left px-4 py-2 hover:bg-gray-100 text-red-600 cursor-pointer"

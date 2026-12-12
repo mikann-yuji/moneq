@@ -38,7 +38,7 @@ export function Bars({months,selected,select}:{months:Month[];selected:number;se
   </>
 }
 
-export function Line({values,target=[],unit,select}:{values:number[];target?:number[];unit:string;select?:(n:number)=>void}) {
+export function Line({values,target=[],unit,select,gaps=[]}:{gaps?:boolean[];values:number[];target?:number[];unit:string;select?:(n:number)=>void}) {
   const hi=Math.max(0,...values,...target), lo=Math.min(0,...values,...target)
   const x=(i:number)=>10+300*i/Math.max(1,values.length-1,target.length-1)
   const y=(n:number)=>8+110*(hi-n)/(hi-lo||1)
@@ -49,10 +49,10 @@ export function Line({values,target=[],unit,select}:{values:number[];target?:num
       <svg viewBox="0 0 320 128" width="100%" aria-label="推移">
         <path d={'M10 '+y(0)+'H310'} stroke="#cbd5e1"/>
         <polyline points={points(target)} stroke="#64748b" strokeDasharray="4 4" fill="none"/>
-        <polyline points={points(values)} stroke={blue} strokeWidth="2" fill="none"/>
-        {values.map((n,i)=><circle key={i} cx={x(i)} cy={y(n)} r="2.4" fill={blue}><title>{i+1+unit+' '+yen(n)}</title></circle>)}
+        <path d={values.map((v,i)=>gaps[i]?"":(i&&!gaps[i-1]?"L":"M")+x(i)+" "+y(v)).join(" ")} stroke={blue} strokeWidth="2" fill="none"/>
+        {values.map((n,i)=>!gaps[i]&&<circle key={i} cx={x(i)} cy={y(n)} r="2.4" fill={blue}><title>{i+1+unit+' '+yen(n)}</title></circle>)}
       </svg>
-      {select && <div className="absolute inset-0 flex">{values.map((n,i)=><button key={i} className="flex-1 hover:bg-blue-100/30" onClick={()=>select(i)} aria-label={i+1+unit+yen(n)}/>)}</div>}
+      {select && <div className="absolute inset-0 flex">{values.map((n,i)=><button key={i} disabled={gaps[i]} className="flex-1 hover:bg-blue-100/30" onClick={()=>select(i)} aria-label={i+1+unit+yen(n)}/>)}</div>}
     </div>
     <div className="flex justify-between"><span>1{unit}</span><span>{yen(lo)} 〜 {yen(hi)}</span><span>{Math.max(values.length,target.length)}{unit}</span></div>
   </div>

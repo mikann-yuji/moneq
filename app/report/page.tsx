@@ -1,5 +1,7 @@
 'use client'
 
+import {Shared} from './Shared'
+import {useSharing} from '@/features/sharing/provider'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import HamburgerMenu from '@/components/HamburgerMenu'
@@ -21,6 +23,10 @@ function Report({uid,dek}:{uid:string;dek:CryptoKey}) {
   const [retry,refresh]=useState(0)
   const year=period.getFullYear()
   const number=period.getMonth()+1
+  const {status,message,refresh:sync}=useSharing()
+  const [view,choose]=useState(0)
+  const linked=status?.state==='linked'?status:undefined
+  const sharing=!!(annual&&linked&&view&&year>=linked.start)
   const current=year===today.getFullYear()
   const latest=current && (annual || number===today.getMonth()+1)
   const [loaded,setResult]=useState<(Awaited<ReturnType<typeof readReport>> & {year:number})>()
@@ -51,21 +57,30 @@ function Report({uid,dek}:{uid:string;dek:CryptoKey}) {
       <header className="relative flex items-center justify-between">
         <Link href="/">← 家計簿</Link><h1 className="text-lg font-bold">収支レポート</h1><HamburgerMenu/>
       </header>
+      {annual&&linked&&<div className="flex bg-emerald-100 rounded-xl p-1">
+        {['自分','相手','ふたり'].map((label,i)=><button key={label} disabled={i>0&&year<linked.start}
+          className="flex-1 py-2 rounded-lg aria-pressed:bg-white disabled:opacity-40"
+          aria-pressed={(sharing?view:0)===i} onClick={()=>choose(i)}>{label}</button>)}
+      </div>}
+      {annual&&linked&&year<linked.start&&<p>共有は{linked.start}年1月からです。</p>}
+      {message&&<Link className="block" href="/invite">{message}</Link>}
       <div className="flex bg-slate-200 rounded-xl p-1">
-        {['年間','月間'].map((s,i)=><button key={s} aria-pressed={annual===(i===0)} className="rounded-lg flex-1 py-2 aria-pressed:bg-white aria-pressed:shadow-sm" onClick={()=>setAnnual(i===0)}>{s}</button>)}
+        {['年間','月間'].map((s,i)=><button key={s} aria-pressed={annual===(i===0)} className="rounded-lg flex-1 py-2 aria-pressed:bg-white aria-pressed:shadow-sm" onClick={()=>{choose(0);setAnnual(i===0)}}>{s}</button>)}
       </div>
       <div className="flex items-center justify-center gap-4">
-        <button aria-label="前へ" onClick={()=>move(-1)} className="p-2 text-xl">‹</button>
+        <button disabled={!!(sharing&&linked&&year<=linked.start)} aria-label="前へ" onClick={()=>move(-1)} className="p-2 text-xl">‹</button>
         <strong className="text-lg">{year}年{annual?'':number+'月'}</strong>
         <button aria-label="次へ" disabled={latest} onClick={()=>move(1)} className="p-2 text-xl disabled:opacity-25">›</button>
         {latest?'本日まで':<button onClick={()=>setPeriod(new Date(today.getFullYear(),today.getMonth(),1))}>{annual?'今年':'今月'}</button>}
       </div>
+      {sharing&&linked?<Shared key={linked.group+year} status={linked} year={year} both={view===2}/>:<>
       {result?.pending&&<p>未同期の入力を含みます</p>}
       {result?.budgetError&&<p>予算を取得できないため実績のみ表示しています。</p>}
       {failed?<p role="alert">読み込めませんでした。</p>:!result?<p role="status">集計中…</p>:!hasData?<section>この期間の記録はありません</section>:
         annual?<Annual key={year} months={months.slice(1)} initial={number} open={n=>{setPeriod(new Date(year,n-1,1));setAnnual(false)}}/>:
         <Monthly key={+period} m={months[number]} previous={months[number-1]}/>}
-      <button className="w-full py-3 text-emerald-800" onClick={()=>refresh(n=>n+1)}>{failed?'再試行':'最新のデータを取得'}</button>
+      </>}
+      <button className="w-full py-3 text-emerald-800" onClick={()=>sharing?sync():refresh(n=>n+1)}>{failed?'再試行':'最新のデータを取得'}</button>
     </div>
   </main>
 }
