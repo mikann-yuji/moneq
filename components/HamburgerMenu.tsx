@@ -53,6 +53,13 @@ export default function HamburgerMenu() {
             当日入力
           </Link>
           <Link
+            href="/report"
+            className="block w-full text-left px-4 py-2 hover:bg-gray-100"
+            onClick={() => setMenuOpen(false)}
+          >
+            収支レポート
+          </Link>
+          <Link
             href="/budget"
             className="block w-full text-left px-4 py-2 hover:bg-gray-100"
             onClick={() => setMenuOpen(false)}
