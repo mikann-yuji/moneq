@@ -1,10 +1,12 @@
 import {initializeApp} from "firebase-admin/app";
 import {getFirestore} from "firebase-admin/firestore";
+import {setGlobalOptions} from "firebase-functions/v2";
 import {defineSecret} from "firebase-functions/params";
 import {onCall, HttpsError} from "firebase-functions/v2/https";
 import {onDocumentCreated} from "firebase-functions/v2/firestore";
 import {handle} from "./sharing";
 
+setGlobalOptions({minInstances: 0, maxInstances: 2, cpu: "gcf_gen1", memory: "256MiB"});
 initializeApp();
 const db = getFirestore();
 const secret = defineSecret("SHARING_SECRET");
